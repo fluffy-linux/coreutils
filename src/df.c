@@ -933,7 +933,11 @@ get_field_values (struct field_values_t *bv,
   /* Inode values.  */
   iv->input_units = iv->output_units = 1;
   iv->total = fsu->fsu_files;
-  iv->available = iv->available_to_root = fsu->fsu_ffree;
+  /* Free inodes out of an unknown total are unknown too.  erofs gives
+     f_files all ones and f_ffree all ones less its inode count, which
+     would otherwise be shown, and added to the grand total, as a count.  */
+  iv->available = iv->available_to_root
+    = known_value (iv->total) ? fsu->fsu_ffree : UINTMAX_MAX;
   iv->negate_available = false;
 
   iv->used = UINTMAX_MAX;
