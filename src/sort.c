@@ -2583,6 +2583,23 @@ getmonth_uni (char const *month, size_t len, char **ea)
 # endif
 # include <dlfcn.h>
 
+/* List libcrypto, which 'sort -R' alone needs, in an ELF note, so that
+   what packages this program can tell without running it; see
+   <https://uapi-group.org/specifications/specs/elf_dlopen_metadata/>.  */
+# ifdef __ELF__
+#  define DLOPEN_NOTE \
+    "[{\"feature\":\"random\",\"description\":\"sort -R\"," \
+    "\"priority\":\"recommended\",\"soname\":[\"" LIBCRYPTO_SONAME "\"]}]"
+static struct
+{
+  uint32_t namesz, descsz, type;
+  char name[4];
+  alignas (4) char desc[sizeof DLOPEN_NOTE];
+} const dlopen_note
+  __attribute__ ((used, section (".note.dlopen"), aligned (4)))
+  = { 4, sizeof DLOPEN_NOTE, 0x407c0c0a, "FDO", DLOPEN_NOTE };
+# endif
+
 /* Diagnose a dynamic linking failure.  */
 static void
 link_failure (void)
