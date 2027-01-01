@@ -39,12 +39,6 @@ static_assert (ACL_SYMLINK_FOLLOW & ~ (unsigned char) -1);
 
 static char const UNKNOWN_SECURITY_CONTEXT[] = "?";
 
-#if HAVE_LINUX_XATTR_H && HAVE_LISTXATTR
-# define USE_LINUX_XATTR true
-#else
-# define USE_LINUX_XATTR false
-#endif
-
 #if USE_LINUX_XATTR
 # if USE_SELINUX_SELINUX_H
 #  include <selinux/selinux.h>
@@ -52,22 +46,11 @@ static char const UNKNOWN_SECURITY_CONTEXT[] = "?";
 # include <stdckdint.h>
 # include <string.h>
 # include <arpa/inet.h>
-# include <sys/xattr.h>
-# include <linux/xattr.h>
 # ifndef XATTR_NAME_SMACK
 #  define XATTR_NAME_SMACK "security.SMACK64"
 # endif
 # ifndef XATTR_NAME_SELINUX
 #  define XATTR_NAME_SELINUX "security.selinux"
-# endif
-# ifndef XATTR_NAME_NFSV4_ACL
-#  define XATTR_NAME_NFSV4_ACL "system.nfs4_acl"
-# endif
-# ifndef XATTR_NAME_POSIX_ACL_ACCESS
-#  define XATTR_NAME_POSIX_ACL_ACCESS "system.posix_acl_access"
-# endif
-# ifndef XATTR_NAME_POSIX_ACL_DEFAULT
-#  define XATTR_NAME_POSIX_ACL_DEFAULT "system.posix_acl_default"
 # endif
 
 # ifdef HAVE_SMACK

@@ -7964,7 +7964,7 @@ AM_LDFLAGS = $(IGNORE_UNUSED_LIBRARIES_CFLAGS)
 
 # for various xattr functions
 copy_ldadd = $(EUIDACCESS_LIBGEN) $(LIB_SELINUX) $(LIB_SMACK) \
-	$(CLOCK_TIME_LIB) $(LIB_ACL) $(LIB_XATTR)
+	$(CLOCK_TIME_LIB) $(LIB_XATTR)
 remove_ldadd = $(EUIDACCESS_LIBGEN)
 
 # Sometimes, the expansion of $(LIBINTL) includes -lc which may

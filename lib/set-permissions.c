@@ -471,13 +471,38 @@ context_acl_from_mode (struct permission_context *ctx)
 }
 # endif
 
+# if USE_LINUX_XATTR
+/* Remove the extended attribute ATTR, an ACL, of the file DESC, or NAME if
+   DESC is -1.  Return 0 if the file is without one now, else -1.  */
+static int
+remove_acl (const char *name, int desc, const char *attr)
+{
+  int ret = desc != -1 ? fremovexattr (desc, attr) : removexattr (name, attr);
+  return ret == 0 || errno == ENODATA || !acl_errno_valid (errno) ? 0 : -1;
+}
+# endif
+
 static int
 set_acls (struct permission_context *ctx, const char *name, int desc,
           int from_mode, bool *must_chmod, bool *acls_set)
 {
   int ret = 0;
 
-# if HAVE_ACL_GET_FILE
+# if USE_LINUX_XATTR
+  /* A file without an ACL has the permissions of its mode.  (chmod first: it
+     limits what the ACL allows, as long as that is there.)  */
+
+  if (from_mode)
+    {
+      *acls_set = true;
+      ret = chmod_or_fchmod (name, desc, ctx->mode);
+      if (ret == 0)
+        ret = remove_acl (name, desc, XATTR_NAME_POSIX_ACL_ACCESS);
+      if (ret == 0 && S_ISDIR (ctx->mode))
+        ret = remove_acl (name, desc, XATTR_NAME_POSIX_ACL_DEFAULT);
+    }
+
+# elif HAVE_ACL_GET_FILE
   /* POSIX 1003.1e (draft 17 -- abandoned) specific version.  */
   /* Linux, FreeBSD, Mac OS X, Cygwin >= 2.5 */
 #  if !HAVE_ACL_TYPE_EXTENDED
