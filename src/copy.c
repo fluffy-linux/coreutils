@@ -66,7 +66,10 @@
 #if USE_XATTR
 # include <attr/error_context.h>
 # include <attr/libattr.h>
+# include <dlfcn.h>
+# include <linux/limits.h>
 # include <stdarg.h>
+# include <sys/xattr.h>
 #endif
 
 #if HAVE_LINUX_FALLOC_H
@@ -304,6 +307,72 @@ copy_attr_free (MAYBE_UNUSED struct error_context *ctx,
 {
 }
 
+/* libattr is opened when a file has attributes to copy, as few have; an
+   ELF note lists it, so that what packages this program can tell; see
+   <https://uapi-group.org/specifications/specs/elf_dlopen_metadata/>.  */
+# define LIBATTR_SONAME "libattr.so.1"
+# ifdef __ELF__
+#  define DLOPEN_NOTE \
+    "[{\"feature\":\"xattr\",\"description\":\"cp --preserve=xattr\"," \
+    "\"priority\":\"recommended\",\"soname\":[\"" LIBATTR_SONAME "\"]}]"
+static struct
+{
+  uint32_t namesz, descsz, type;
+  char name[4];
+  alignas (4) char desc[sizeof DLOPEN_NOTE];
+} const dlopen_note
+  __attribute__ ((used, section (".note.dlopen"), aligned (4)))
+  = { 4, sizeof DLOPEN_NOTE, 0x407c0c0a, "FDO", DLOPEN_NOTE };
+# endif
+
+static typeof (attr_copy_fd) *ptr_attr_copy_fd;
+static typeof (attr_copy_file) *ptr_attr_copy_file;
+static typeof (attr_copy_check_permissions) *ptr_attr_copy_check_permissions;
+
+/* Open libattr.  If that fails say so, once, and return false.  */
+
+static bool
+open_libattr (void)
+{
+  static bool tried;
+  static bool opened;
+  if (!tried)
+    {
+      tried = true;
+      void *handle = dlopen (LIBATTR_SONAME, RTLD_LAZY);
+      opened = (handle
+                && (ptr_attr_copy_fd = dlsym (handle, "attr_copy_fd"))
+                && (ptr_attr_copy_file = dlsym (handle, "attr_copy_file"))
+                && (ptr_attr_copy_check_permissions
+                    = dlsym (handle, "attr_copy_check_permissions")));
+      if (!opened)
+        error (0, 0, _("cannot preserve extended attributes: %s"),
+               dlerror ());
+    }
+  return opened;
+}
+
+/* Return true if the file FD, or PATH if FD is negative, has extended
+   attributes besides ACLs, which are copied with the mode.  */
+
+static bool
+has_attr (char const *path, int fd)
+{
+  char names[XATTR_LIST_MAX];
+  ssize_t size = (0 <= fd
+                  ? flistxattr (fd, names, sizeof names)
+                  : llistxattr (path, names, sizeof names));
+  if (size < 0)
+    return !errno_unsupported (errno) && errno != ENOSYS;
+  for (char const *name = names; name < names + size;
+       name += strlen (name) + 1)
+    if (!streq (name, "system.posix_acl_access")
+        && !streq (name, "system.posix_acl_default")
+        && !streq (name, "system.nfs4_acl"))
+      return true;
+  return false;
+}
+
 /* Exclude SELinux extended attributes that are otherwise handled,
    and are problematic to copy again.  Also honor attributes
    configured for exclusion in /etc/xattr.conf.
@@ -313,7 +382,7 @@ static int
 check_selinux_attr (char const *name, struct error_context *ctx)
 {
   return STRNCMP_LIT (name, "security.selinux")
-         && attr_copy_check_permissions (name, ctx);
+         && ptr_attr_copy_check_permissions (name, ctx);
 }
 
 /* If positive SRC_FD and DST_FD descriptors are passed,
@@ -323,6 +392,11 @@ static bool
 copy_attr (char const *src_path, int src_fd,
            char const *dst_path, int dst_fd, struct cp_options const *x)
 {
+  if (!has_attr (src_path, src_fd))
+    return true;
+  if (!open_libattr ())
+    return false;
+
   bool all_errors = (!x->data_copy_required || x->require_preserve_xattr);
   bool some_errors = (!all_errors && !x->reduce_diagnostics);
   int (*check) (char const *, struct error_context *)
@@ -347,8 +421,8 @@ copy_attr (char const *src_path, int src_fd,
 # endif
 
   return ! (0 <= src_fd && 0 <= dst_fd
-            ? attr_copy_fd (src_path, src_fd, dst_path, dst_fd, check, ctx)
-            : attr_copy_file (src_path, dst_path, check, ctx));
+            ? ptr_attr_copy_fd (src_path, src_fd, dst_path, dst_fd, check, ctx)
+            : ptr_attr_copy_file (src_path, dst_path, check, ctx));
 }
 #else /* USE_XATTR */
 

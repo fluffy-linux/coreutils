@@ -3192,7 +3192,7 @@ am_src_cp_OBJECTS = src/cp.$(OBJEXT) $(am__objects_250) \
 src_cp_OBJECTS = $(am_src_cp_OBJECTS)
 am__DEPENDENCIES_5 = $(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1) \
 	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1) \
-	$(am__DEPENDENCIES_1) $(am__DEPENDENCIES_1)
+	$(am__DEPENDENCIES_1)
 src_cp_DEPENDENCIES = $(am__DEPENDENCIES_2) $(am__DEPENDENCIES_5)
 src_csplit_SOURCES = src/csplit.c
 src_csplit_OBJECTS = src/csplit.$(OBJEXT)
@@ -7961,10 +7961,8 @@ AM_LDFLAGS = $(IGNORE_UNUSED_LIBRARIES_CFLAGS)
 # for gettime, settime, tempname, utimecmp, utimens
 
 # for various ACL functions
-
-# for various xattr functions
 copy_ldadd = $(EUIDACCESS_LIBGEN) $(LIB_SELINUX) $(LIB_SMACK) \
-	$(CLOCK_TIME_LIB) $(LIB_XATTR)
+	$(CLOCK_TIME_LIB)
 remove_ldadd = $(EUIDACCESS_LIBGEN)
 
 # Sometimes, the expansion of $(LIBINTL) includes -lc which may
@@ -9276,6 +9274,7 @@ all_tests = \
   tests/chown/separator.sh			\
   tests/cp/abuse.sh				\
   tests/cp/acl.sh				\
+  tests/cp/no-libattr.sh			\
   tests/cp/attr-existing.sh			\
   tests/cp/backup-1.sh				\
   tests/cp/backup-dir.sh			\

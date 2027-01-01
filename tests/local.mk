@@ -548,6 +548,7 @@ all_tests =					\
   tests/chown/separator.sh			\
   tests/cp/abuse.sh				\
   tests/cp/acl.sh				\
+  tests/cp/no-libattr.sh			\
   tests/cp/attr-existing.sh			\
   tests/cp/backup-1.sh				\
   tests/cp/backup-dir.sh			\
