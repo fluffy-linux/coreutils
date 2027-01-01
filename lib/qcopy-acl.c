@@ -23,40 +23,30 @@
 
 #include "acl-internal.h"
 
-#if USE_XATTR
+#if USE_LINUX_XATTR
 
-# include <attr/libattr.h>
 # include <dirent.h>
-# include <string.h>
+# include <linux/limits.h>
 
-# if HAVE_LINUX_XATTR_H
-#  include <linux/xattr.h>
-# endif
-# ifndef XATTR_NAME_NFSV4_ACL
-#  define XATTR_NAME_NFSV4_ACL "system.nfs4_acl"
-# endif
-# ifndef XATTR_NAME_POSIX_ACL_ACCESS
-#  define XATTR_NAME_POSIX_ACL_ACCESS "system.posix_acl_access"
-# endif
-# ifndef XATTR_NAME_POSIX_ACL_DEFAULT
-#  define XATTR_NAME_POSIX_ACL_DEFAULT "system.posix_acl_default"
-# endif
-
-/* Returns 1 if NAME is the name of an extended attribute that is related
-   to permissions, i.e. ACLs.  Returns 0 otherwise.  */
+/* Copy the extended attribute ATTR, an ACL, if the source file has it.
+   The other arguments and the result are those of qcopy_acl.  */
 
 static int
-is_attr_permissions (const char *name, struct error_context *ctx)
+copy_acl_xattr (const char *attr, const char *src_name, int source_desc,
+                const char *dst_name, int dest_desc)
 {
-  /* We need to explicitly test for the known extended attribute names,
-     because at least on CentOS 7, attr_copy_action does not do it.  */
-  return streq (name, XATTR_NAME_POSIX_ACL_ACCESS)
-         || streq (name, XATTR_NAME_POSIX_ACL_DEFAULT)
-         || streq (name, XATTR_NAME_NFSV4_ACL)
-         || attr_copy_action (name, ctx) == ATTR_ACTION_PERMISSIONS;
+  char value[XATTR_SIZE_MAX];
+  ssize_t size = (source_desc != -1
+                  ? fgetxattr (source_desc, attr, value, sizeof value)
+                  : getxattr (src_name, attr, value, sizeof value));
+  if (size < 0)
+    return errno == ENODATA || !acl_errno_valid (errno) ? 0 : -2;
+  return (dest_desc != -1
+          ? fsetxattr (dest_desc, attr, value, size, 0)
+          : setxattr (dst_name, attr, value, size, 0));
 }
 
-#endif  /* USE_XATTR */
+#endif
 
 /* Copy access control lists from one file to another. If SOURCE_DESC is
    a valid file descriptor, use file descriptor operations, else use
@@ -76,43 +66,37 @@ qcopy_acl (const char *src_name, int source_desc, const char *dst_name,
 {
   int ret;
 
-#ifdef USE_XATTR
-  /* in case no ACLs present and also to set higher mode bits
-     we chmod before setting ACLs as doing it after could overwrite them
-     (especially true for NFSv4, posix ACL has that ugly "mask" hack that
-     nobody understands) */
+#if USE_LINUX_XATTR
+  /* chmod first: it also sets the higher mode bits, and could overwrite an
+     ACL.  */
   ret = chmod_or_fchmod (dst_name, dest_desc, mode);
-  /* Rather than fiddling with acls one by one, we just copy the whole ACL xattrs
-     (Posix or NFSv4). Of course, that won't address ACLs conversion
-     (i.e. posix <-> nfs4) but we can't do it anyway, so for now, we don't care
-     Functions attr_copy_* return 0 in case we copied something OR nothing
-     to copy */
   if (ret == 0)
+    ret = copy_acl_xattr (XATTR_NAME_POSIX_ACL_ACCESS, src_name, source_desc,
+                          dst_name, dest_desc);
+  if (ret == 0 && S_ISDIR (mode))
+    ret = copy_acl_xattr (XATTR_NAME_POSIX_ACL_DEFAULT, src_name, source_desc,
+                          dst_name, dest_desc);
+  if (ret == 0)
+    ret = copy_acl_xattr (XATTR_NAME_NFSV4_ACL, src_name, source_desc,
+                          dst_name, dest_desc);
+
+  /* Copying can fail with EOPNOTSUPP even when the source
+     permissions are trivial (Bug#78328).  Don't report an error
+     in this case, as the chmod_or_fchmod suffices.  */
+  if (ret == -1 && errno == EOPNOTSUPP)
     {
-      ret = source_desc <= 0 || dest_desc <= 0
-        ? attr_copy_file (src_name, dst_name, is_attr_permissions, NULL)
-        : attr_copy_fd (src_name, source_desc, dst_name, dest_desc,
-                        is_attr_permissions, NULL);
+      /* fdfile_has_aclinfo cares only about DT_DIR, _GL_DT_NOTDIR,
+         and DT_LNK (but DT_LNK is not possible here),
+         so use _GL_DT_NOTDIR | DT_UNKNOWN for other file types.  */
+      int flags = S_ISDIR (mode) ? DT_DIR : _GL_DT_NOTDIR | DT_UNKNOWN;
 
-      /* Copying can fail with EOPNOTSUPP even when the source
-         permissions are trivial (Bug#78328).  Don't report an error
-         in this case, as the chmod_or_fchmod suffices.  */
-      if (ret < 0 && errno == EOPNOTSUPP)
-        {
-          /* fdfile_has_aclinfo cares only about DT_DIR, _GL_DT_NOTDIR,
-             and DT_LNK (but DT_LNK is not possible here),
-             so use _GL_DT_NOTDIR | DT_UNKNOWN for other file types.  */
-          int flags = S_ISDIR (mode) ? DT_DIR : _GL_DT_NOTDIR | DT_UNKNOWN;
-
-          struct aclinfo ai;
-          if (!fdfile_has_aclinfo (source_desc, src_name, &ai, flags))
-            ret = 0;
-          aclinfo_free (&ai);
-          errno = EOPNOTSUPP;
-        }
+      struct aclinfo ai;
+      if (!fdfile_has_aclinfo (source_desc, src_name, &ai, flags))
+        ret = 0;
+      aclinfo_free (&ai);
+      errno = EOPNOTSUPP;
     }
 #else
-  /* no XATTR, so we proceed the old dusty way */
   struct permission_context ctx;
   if (get_permissions (src_name, source_desc, mode, &ctx) != 0)
     return -2;
