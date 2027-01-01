@@ -20,9 +20,6 @@
 print_ver_ ls printf
 require_root_
 
-grep '^#define HAVE_CAP 1' $CONFIG_HEADER > /dev/null \
-  || skip_ "configured without libcap support"
-
 (setcap --help) 2>&1 |grep 'usage: setcap' > /dev/null \
   || skip_ "setcap utility not found"
 

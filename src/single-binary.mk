@@ -302,7 +302,7 @@ src_libsinglebin_logname_a_CFLAGS = "-Dmain=single_binary_main_logname (int, cha
 # Command ls
 noinst_LIBRARIES += src/libsinglebin_ls.a
 src_libsinglebin_ls_a_SOURCES =   src/ls.c src/ls-ls.c
-src_libsinglebin_ls_a_ldadd =   $(LIB_SELINUX)  $(LIB_SMACK)  $(CLOCK_TIME_LIB)  $(LIB_CAP)  $(FILE_HAS_ACL_LIB)
+src_libsinglebin_ls_a_ldadd =   $(LIB_SELINUX)  $(LIB_SMACK)  $(CLOCK_TIME_LIB)  $(FILE_HAS_ACL_LIB)
 src_libsinglebin_ls_a_DEPENDENCIES = $(src_ls_DEPENDENCIES)
 src_libsinglebin_ls_a_CFLAGS = "-Dmain=single_binary_main_ls (int, char **);  int single_binary_main_ls"  -Dusage=_usage_ls $(src_coreutils_CFLAGS)
 # Command md5sum

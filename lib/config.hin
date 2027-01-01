@@ -1433,9 +1433,6 @@
 /* Define to 1 if you have the 'canonicalize_file_name' function. */
 #undef HAVE_CANONICALIZE_FILE_NAME
 
-/* libcap usability */
-#undef HAVE_CAP
-
 /* Define to 1 if you have the `catgets' function. */
 #undef HAVE_CATGETS
 

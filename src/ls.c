@@ -105,13 +105,6 @@
 #include "statx.h"
 #include "term-sig.h"
 
-/* Include <sys/capability.h> last to avoid a clash of <sys/types.h>
-   include guards with some premature versions of libcap.
-   For more details, see <https://bugzilla.redhat.com/483548>.  */
-#ifdef HAVE_CAP
-# include <sys/capability.h>
-#endif
-
 #if HAVE_LINUX_XATTR_H
 # include <linux/xattr.h>
 # ifndef XATTR_NAME_CAPS
@@ -3162,38 +3155,6 @@ unsigned_file_size (off_t size)
   return size + (size < 0) * ((uintmax_t) OFF_T_MAX - OFF_T_MIN + 1);
 }
 
-#ifdef HAVE_CAP
-/* Return true if NAME has a capability (see linux/capability.h) */
-static bool
-has_capability (char const *name)
-{
-  char *result;
-  bool has_cap;
-
-  cap_t cap_d = cap_get_file (name);
-  if (cap_d == NULL)
-    return false;
-
-  result = cap_to_text (cap_d, NULL);
-  cap_free (cap_d);
-  if (!result)
-    return false;
-
-  /* check if human-readable capability string is empty */
-  has_cap = !!*result;
-
-  cap_free (result);
-  return has_cap;
-}
-#else
-static bool
-has_capability (MAYBE_UNUSED char const *name)
-{
-  errno = ENOTSUP;
-  return false;
-}
-#endif
-
 /* Enter and remove entries in the table 'cwd_file'.  */
 
 static void
@@ -3269,33 +3230,6 @@ file_has_aclinfo_cache (char const *file, struct fileinfo *f,
       unsupported_device = f->stat.st_dev;
     }
   return n;
-}
-
-/* Cache has_capability failure, when it's trivial to do.
-   Like has_capability, but when F's st_dev says it's on a file
-   system lacking capability support, return 0 with ENOTSUP immediately.  */
-static bool
-has_capability_cache (char const *file, struct fileinfo *f)
-{
-  /* If UNSUPPORTED_CACHED, UNSUPPORTED_DEVICE is the cached
-     st_dev of the most recently processed device for which we've
-     found that has_capability fails indicating lack of support.  */
-  static bool unsupported_cached;
-  static dev_t unsupported_device;
-
-  if (f->stat_ok && unsupported_cached && f->stat.st_dev == unsupported_device)
-    {
-      errno = ENOTSUP;
-      return 0;
-    }
-
-  bool b = has_capability (file);
-  if (f->stat_ok && !b && !acl_errno_valid (errno))
-    {
-      unsupported_cached = true;
-      unsupported_device = f->stat.st_dev;
-    }
-  return b;
 }
 
 static bool
@@ -3506,11 +3440,9 @@ gobble_file (char const *name, enum filetype type, ino_t inode,
             error (0, ai.scontext_err, "%s", quotef (full_name));
         }
 
-      /* has_capability adds around 30% runtime to 'ls --color',
-         so call it only if really needed.  Note capability coloring
-         is disabled in the default color config.  */
-      if (check_capability && aclinfo_has_xattr (&ai, XATTR_NAME_CAPS))
-        f->has_capability = has_capability_cache (full_name, f);
+      /* A file has capabilities if it has this attribute.  */
+      f->has_capability = (check_capability
+                           && aclinfo_has_xattr (&ai, XATTR_NAME_CAPS));
 
       f->scontext = ai.scontext;
       ai.scontext = NULL;

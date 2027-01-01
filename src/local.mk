@@ -285,9 +285,6 @@ src_touch_LDADD += $(CLOCK_TIME_LIB)
 src_dd_LDADD += $(GETHRXTIME_LIB)
 src_shred_LDADD += $(GETHRXTIME_LIB)
 
-# for cap_get_file
-src_ls_LDADD += $(LIB_CAP)
-
 # for fdatasync
 src_dd_LDADD += $(FDATASYNC_LIB)
 src_shred_LDADD += $(FDATASYNC_LIB)

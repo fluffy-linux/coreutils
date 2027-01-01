@@ -6497,7 +6497,6 @@ LIBUNISTRING_UNISTR_H = @LIBUNISTRING_UNISTR_H@
 LIBUNISTRING_UNITYPES_H = @LIBUNISTRING_UNITYPES_H@
 LIBUNISTRING_UNIWIDTH_H = @LIBUNISTRING_UNIWIDTH_H@
 LIB_ACL = @LIB_ACL@
-LIB_CAP = @LIB_CAP@
 LIB_CLOCK_GETTIME = @LIB_CLOCK_GETTIME@
 LIB_CRYPTO = @LIB_CRYPTO@
 LIB_DL = @LIB_DL@
@@ -8040,9 +8039,8 @@ src_link_LDADD = $(LDADD)
 src_ln_LDADD = $(LDADD) $(CLOCK_TIME_LIB)
 src_logname_LDADD = $(LDADD)
 
-# for cap_get_file
 src_ls_LDADD = $(LDADD) $(LIB_SELINUX) $(LIB_SMACK) $(CLOCK_TIME_LIB) \
-	$(LIB_CAP) $(FILE_HAS_ACL_LIB)
+	$(FILE_HAS_ACL_LIB)
 
 # See src_md5sum_LDADD below
 src_mkdir_LDADD = $(LDADD) $(LIB_SELINUX) $(LIB_SMACK)
@@ -8464,7 +8462,7 @@ src_libstdbuf_so_CFLAGS = -fPIC $(AM_CFLAGS)
 @SINGLE_BINARY_TRUE@src_libsinglebin_logname_a_DEPENDENCIES = $(src_logname_DEPENDENCIES)
 @SINGLE_BINARY_TRUE@src_libsinglebin_logname_a_CFLAGS = "-Dmain=single_binary_main_logname (int, char **);  int single_binary_main_logname"  -Dusage=_usage_logname $(src_coreutils_CFLAGS)
 @SINGLE_BINARY_TRUE@src_libsinglebin_ls_a_SOURCES = src/ls.c src/ls-ls.c
-@SINGLE_BINARY_TRUE@src_libsinglebin_ls_a_ldadd = $(LIB_SELINUX)  $(LIB_SMACK)  $(CLOCK_TIME_LIB)  $(LIB_CAP)  $(FILE_HAS_ACL_LIB)
+@SINGLE_BINARY_TRUE@src_libsinglebin_ls_a_ldadd = $(LIB_SELINUX)  $(LIB_SMACK)  $(CLOCK_TIME_LIB)  $(FILE_HAS_ACL_LIB)
 @SINGLE_BINARY_TRUE@src_libsinglebin_ls_a_DEPENDENCIES = $(src_ls_DEPENDENCIES)
 @SINGLE_BINARY_TRUE@src_libsinglebin_ls_a_CFLAGS = "-Dmain=single_binary_main_ls (int, char **);  int single_binary_main_ls"  -Dusage=_usage_ls $(src_coreutils_CFLAGS)
 @SINGLE_BINARY_TRUE@src_libsinglebin_md5sum_a_SOURCES = src/coreutils-md5sum.c

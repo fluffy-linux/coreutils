@@ -710,7 +710,6 @@ SINGLE_BINARY_TRUE
 HAVE_PERL_FALSE
 HAVE_PERL_TRUE
 SEQ_LIBM
-LIB_CAP
 MAN
 HELP2MAN
 LIBTESTS_LIBDEPS
@@ -3526,7 +3525,6 @@ enable_libsmack
 with_packager
 with_packager_version
 with_packager_bug_reports
-enable_libcap
 with_tty_group
 enable_single_binary
 enable_single_binary_exceptions
@@ -4196,7 +4194,6 @@ Optional Features:
   --disable-xattr         do not support extended attributes
   --enable-systemd        use systemd APIs
   --disable-libsmack      disable libsmack support
-  --disable-libcap        disable libcap support
   --enable-single-binary=shebangs|symlinks|hardlinks
                           Compile all the tools in a single binary, reducing
                           the overall size. When compiled this way, shebangs
@@ -95723,88 +95720,6 @@ printf '%s\n' "#define STRUCT_STATFS_F_FSID_IS_INTEGER 1" >>confdefs.h
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.beam conftest.$ac_ext
     fi
-  fi
-
-
-  # Check whether libcap is usable -- for ls --color support
-  LIB_CAP=
-  # Check whether --enable-libcap was given.
-if test ${enable_libcap+y}
-then :
-  enableval=$enable_libcap;
-fi
-
-  if test "X$enable_libcap" != "Xno"; then
-    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for cap_get_file in -lcap" >&5
-printf %s "checking for cap_get_file in -lcap... " >&6; }
-if test ${ac_cv_lib_cap_cap_get_file+y}
-then :
-  printf %s "(cached) " >&6
-else case e in #(
-  e) ac_check_lib_save_LIBS=$LIBS
-LIBS="-lcap  $LIBS"
-cat confdefs.h - <<_ACEOF >conftest.$ac_ext
-/* end confdefs.h.  */
-
-/* Override any GCC internal prototype to avoid an error.
-   Use char because int might match the return type of a GCC
-   builtin and then its argument prototype would still apply.
-   The 'extern "C"' is for builds by C++ compilers;
-   although this is not generally supported in C code supporting it here
-   has little cost and some practical benefit (sr 110532).  */
-#ifdef __cplusplus
-extern "C"
-#endif
-char cap_get_file (void);
-int
-main (void)
-{
-return cap_get_file ();
-  ;
-  return 0;
-}
-_ACEOF
-if ac_fn_c_try_link "$LINENO"
-then :
-  ac_cv_lib_cap_cap_get_file=yes
-else case e in #(
-  e) ac_cv_lib_cap_cap_get_file=no ;;
-esac
-fi
-rm -f core conftest.err conftest.$ac_objext conftest.beam \
-    conftest$ac_exeext conftest.$ac_ext
-LIBS=$ac_check_lib_save_LIBS ;;
-esac
-fi
-{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: $ac_cv_lib_cap_cap_get_file" >&5
-printf '%s\n' "$ac_cv_lib_cap_cap_get_file" >&6; }
-if test "x$ac_cv_lib_cap_cap_get_file" = xyes
-then :
-  ac_fn_c_check_header_compile "$LINENO" "sys/capability.h" "ac_cv_header_sys_capability_h" "$ac_includes_default"
-if test "x$ac_cv_header_sys_capability_h" = xyes
-then :
-  LIB_CAP=-lcap
-
-printf '%s\n' "#define HAVE_CAP 1" >>confdefs.h
-
-
-fi
-
-fi
-
-    if test "X$LIB_CAP" = "X"; then
-      if test "X$enable_libcap" = "Xyes"; then
-        as_fn_error $? "libcap library was not found or not usable" "$LINENO" 5
-      else
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: WARNING: libcap library was not found or not usable." >&5
-printf '%s\n' "$as_me: WARNING: libcap library was not found or not usable." >&2;}
-        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: WARNING: GNU coreutils will be built without capability support." >&5
-printf '%s\n' "$as_me: WARNING: GNU coreutils will be built without capability support." >&2;}
-      fi
-    fi
-  else
-    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: WARNING: libcap support disabled by user" >&5
-printf '%s\n' "$as_me: WARNING: libcap support disabled by user" >&2;}
   fi
 
 

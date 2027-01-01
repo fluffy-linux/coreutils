@@ -22,9 +22,6 @@ require_root_
 working_umask_or_skip_
 
 
-grep '^#define HAVE_CAP 1' $CONFIG_HEADER > /dev/null \
-  || skip_ "configured without libcap support"
-
 (setcap --help) 2>&1 |grep 'usage: setcap' > /dev/null \
   || skip_ "setcap utility not found"
 (getcap --help) 2>&1 |grep 'usage: getcap' > /dev/null \
